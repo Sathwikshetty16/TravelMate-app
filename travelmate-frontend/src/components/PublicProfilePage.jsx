@@ -1,0 +1,383 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useParams } from "react-router-dom";
+import TripCard from "./profile/trip-card";
+import JournalSnippet from "./profile/journal-snippet";
+import MapPin from "./profile/map-pin";
+import TravelerStats from "./profile/traveler-stats";
+import NextAdventure from "./profile/next-adventure";
+import TravelStyle from "./profile/travel-style";
+import ProfileHeader from "./profile/profile-header";
+import throttle from "lodash.throttle";
+import { toast } from "sonner";
+import PublicProfileHeader from "./profile/publicprofile-header";
+
+const getCachedCoordinates = (locationName) => {
+  try {
+    const cached = localStorage.getItem(`geo_${locationName}`);
+    return cached ? JSON.parse(cached) : null;
+  } catch (e) {
+    console.error("Failed to read from local storage:", e);
+    return null;
+  }
+};
+
+const setCachedCoordinates = (locationName, coordinates) => {
+  try {
+    localStorage.setItem(`geo_${locationName}`, JSON.stringify(coordinates));
+  } catch (e) {
+    console.error("Failed to write to local storage:", e);
+  }
+};
+
+export default function PublicProfilePage() {
+  const { username } = useParams();
+  console.log(username);
+  const [userData, setUserData] = useState(null);
+  const [journeys, setJourneys] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const geocodeLocationThrottled = useMemo(() => throttle(async (locationName) => {
+    // Check cache first
+    const cachedCoords = getCachedCoordinates(locationName);
+    if (cachedCoords) {
+      return cachedCoords;
+    }
+
+    try {
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locationName)}&format=json&limit=1&addressdetails=0`, {
+        headers: {
+          // Add a User-Agent header if deploying to production
+        },
+      });
+      if (!response.ok) {
+        throw new Error(`Geocoding failed: ${response.statusText}`);
+      }
+      const data = await response.json();
+      if (data && data.length > 0) {
+        const coords = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+        setCachedCoordinates(locationName, coords); // Cache result
+        return coords;
+      }
+      return null;
+    } catch (err) {
+      toast.error(`Failed to geocode ${locationName}: ${err.message}`);
+      console.error(`Geocoding error for ${locationName}:`, err);
+      return null;
+    }
+  }, 1000), []);
+
+  const generateDynamicBadges = useCallback((allJourneys) => {
+    const badges = [];
+    const hasFirstTrip = allJourneys.length >= 1;
+    const hasFiveTrips = allJourneys.length >= 5;
+    const mountainTrips = allJourneys.filter((j) => j.location?.toLowerCase().includes("mountain"));
+
+    if (hasFirstTrip) badges.push({ name: "First Trip", icon: "🗺️", color: "bg-blue-500" });
+    if (mountainTrips.length > 0) badges.push({ name: "Mountain Lover", icon: "⛰️", color: "bg-green-500" });
+    if (hasFiveTrips) badges.push({ name: "Seasoned Traveler", icon: "🌍", color: "bg-yellow-500" });
+    return badges;
+  }, []);
+
+  const getLatestJourney = useCallback((allJourneys) => {
+    if (!allJourneys || allJourneys.length === 0) return null;
+
+    return allJourneys.reduce((latest, current) => {
+      const latestDate = new Date(latest.endDate || latest.startDate);
+      const currentDate = new Date(current.endDate || current.startDate);
+      return currentDate > latestDate ? current : latest;
+    });
+  }, []);
+
+  const getSortedJourneys = useCallback((allJourneys) => {
+    if (!allJourneys || allJourneys.length === 0) return [];
+
+    return [...allJourneys].sort((a, b) => {
+      const dateA = new Date(a.endDate || a.startDate);
+      const dateB = new Date(b.endDate || b.startDate);
+      return dateB - dateA; // Most recent first
+    });
+  }, []);
+
+  const fetchUserProfile = useCallback(async () => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/users/profile/${username}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          setError("Profile not found");
+          return;
+        }
+        throw new Error(`Failed to fetch profile: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setUserData(data);
+      console.log(data);
+    } catch (error) {
+      toast.error("Failed to load profile data");
+      setError(error.message || "Failed to load profile");
+    }
+  }, [username]);
+
+  const fetchUserJourneys = useCallback(async () => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/journeys/user/by-username/${username}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          setError("Journeys not found");
+          return;
+        }
+        throw new Error(`Failed to fetch journeys: ${response.status}`);
+      }
+
+      const journeyData = await response.json();
+      const journeysArray = Array.isArray(journeyData) ? journeyData : [];
+
+      setJourneys(journeysArray);
+
+      const geocodeAndUpdateJourneys = async () => {
+        const updatedJourneys = await Promise.all(
+          journeysArray.map(async (journey) => {
+            if (!journey.coordinates && journey.location) {
+              const coords = await geocodeLocationThrottled(journey.location);
+              return { ...journey, coordinates: coords };
+            }
+            return journey;
+          })
+        );
+        setJourneys(updatedJourneys);
+      };
+
+      geocodeAndUpdateJourneys();
+    } catch (error) {
+      console.error("Error fetching user journeys:", error);
+      setJourneys([]);
+      setError(error.message || "Failed to load journeys");
+    }
+  }, [username, geocodeLocationThrottled]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        await Promise.all([fetchUserProfile(), fetchUserJourneys()]);
+      } catch (e) {
+        toast.error("Failed to load initial data");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [fetchUserProfile, fetchUserJourneys]);
+
+  const formatDateRange = (startDate, endDate) => {
+    try {
+      const start = new Date(startDate);
+      const end = endDate ? new Date(endDate) : null;
+      const options = { month: 'short', day: 'numeric', year: 'numeric' };
+      const format = (date) => {
+        const [year, month, day] = date.toISOString().split('T')[0].split('-').map(Number);
+        return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', options);
+      };
+      return end ? `${format(start)} - ${format(end)}` : format(start);
+    } catch (e) {
+      toast.error("Invalid date format");
+      return "Date format error";
+    }
+  };
+
+  const calculateDaysBetween = (startDate, endDate) => {
+    try {
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays + 1; // Include start and end day
+    } catch (e) {
+      console.error("Days calculation error:", e);
+      return 1; // Default to 1 day if dates are invalid
+    }
+  };
+
+  const convertJourneyToTripCard = useCallback((journey, index) => {
+    const size = ['large', 'medium', 'medium'][index % 3];
+    return {
+      id: `trip-${journey.id}`,
+      type: "trip",
+      size,
+      data: {
+        title: journey.title || "Untitled Journey",
+        dateRange: formatDateRange(journey.startDate, journey.endDate),
+        coverImage: journey.photos?.[0]?.imageUrl || "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800&h=600&fit=crop&crop=center",
+        images: journey.photos?.slice(0, 3).map((p) => p.imageUrl).filter(Boolean) || [],
+        teaser: journey.description || "No description available",
+        stats: {
+          days: calculateDaysBetween(journey.startDate, journey.endDate),
+          cities: 1, // This might need to be dynamic if you track cities per journey
+        },
+      },
+    };
+  }, []);
+
+  const convertJourneyToJournalCard = useCallback((journey, index) => {
+    const size = ['medium', 'small'][index % 2];
+    return {
+      id: `journal-${journey.id}`,
+      type: "journal",
+      size,
+      data: {
+        quote: journey.description?.slice(0, 120) + (journey.description?.length > 120 ? "..." : "") || "No description available",
+        location: journey.username || "Unknown location",
+        backgroundImage: journey.photos?.[0]?.imageUrl || "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop&crop=center",
+        type: "text",
+      },
+    };
+  }, []);
+
+  const convertJourneyToMapCard = useCallback((journey) => ({
+    id: `map-${journey.id}`,
+    type: "map",
+    size: "small",
+    data: {
+      location: journey.location || "Unknown location",
+      coordinates: journey.coordinates || null,
+      tripName: journey.title || "Untitled Journey",
+      hasValidCoordinates: journey.coordinates && Array.isArray(journey.coordinates) && journey.coordinates.length === 2,
+    },
+  }), []);
+
+  const cards = useMemo(() => {
+    const badges = generateDynamicBadges(journeys);
+    const sortedJourneys = getSortedJourneys(journeys);
+    const latestJourney = getLatestJourney(journeys);
+
+    const generatedCards = [
+      {
+        id: "stats-1",
+        type: "stats",
+        size: "medium",
+        data: {
+          countriesVisited: journeys.length || 0,
+          totalCountries: 195,
+          continentsExplored: userData?.continentsExplored || 0,
+          totalContinents: 7,
+          badges,
+        },
+      },
+      {
+        id: "travel-style-1",
+        type: "travel-style",
+        size: "small",
+        data: {
+          styles: [
+            { name: "Backpacker", icon: "" },
+            { name: "Foodie", icon: "" },
+            { name: "Photographer", icon: "" },
+            { name: "Adventurer", icon: "" },
+          ],
+        },
+      },
+    ];
+
+    if (latestJourney && latestJourney.coordinates && latestJourney.coordinates.length === 2) {
+      generatedCards.push(convertJourneyToMapCard(latestJourney));
+    }
+
+    sortedJourneys.slice(0, 3).forEach((j, i) => {
+      if (j) {
+        generatedCards.push(convertJourneyToTripCard(j, i));
+        if (i % 2 === 0) generatedCards.push(convertJourneyToJournalCard(j, i));
+      }
+    });
+
+    return generatedCards;
+  }, [journeys, userData, generateDynamicBadges, getSortedJourneys, getLatestJourney, convertJourneyToMapCard, convertJourneyToTripCard, convertJourneyToJournalCard]);
+
+  const renderCard = useCallback((card) => {
+    try {
+      switch (card.type) {
+        case "trip": return <TripCard data={card.data} size={card.size} />;
+        case "journal": return <JournalSnippet data={card.data} size={card.size} />;
+        case "map": return <MapPin data={card.data} size={card.size} />;
+        case "stats": return <TravelerStats data={card.data} size={card.size} />;
+        case "next-adventure": return <NextAdventure data={card.data} size={card.size} />;
+        case "travel-style": return <TravelStyle data={card.data} size={card.size} />;
+        default: return null;
+      }
+    } catch (e) {
+      console.error(`Error rendering card type ${card.type}:`, e);
+      return <div className="p-4 text-red-500">Error loading card</div>;
+    }
+  }, []);
+
+  const getGridSpanClass = useCallback((size) => {
+    if (size === "medium") return "col-span-1 md:col-span-2 row-span-1";
+    if (size === "large") return "col-span-1 md:col-span-2 lg:col-span-3 row-span-2";
+    return "col-span-1 row-span-1";
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-sand-50 via-white to-sand-100">
+        <div className="animate-spin h-10 w-10 border-b-2 border-sunset-coral rounded-full"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center text-center py-24 bg-gradient-to-br from-sand-50 via-white to-sand-100">
+        <div className="text-6xl mb-4">⚠️</div>
+        <h3 className="text-xl font-semibold mb-2">Failed to Load Profile</h3>
+        <p className="text-neutral-600 mb-4">{error}</p>
+        <button 
+          onClick={() => { 
+            setError(null); 
+            setLoading(true); 
+            Promise.all([fetchUserProfile(), fetchUserJourneys()]).finally(() => setLoading(false)); 
+          }} 
+          className="bg-sunset-coral text-white px-4 py-2 rounded-md hover:bg-sunset-coral/90"
+        >
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-sand-50 via-white to-sand-100">
+      <div className="max-w-7xl mx-auto px-4 py-12">
+        <PublicProfileHeader userData={userData} />
+
+        {(!journeys || journeys.length === 0) && (
+          <div className="text-center py-8 mb-8">
+            <div className="text-4xl mb-4"></div>
+            <h3 className="text-xl font-semibold mb-2">No journeys yet</h3>
+            <p className="text-neutral-600 mb-4">Start your first adventure and share your travel stories!</p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-[200px]">
+          {cards.map((card) => (
+            <div key={card.id} className={`${getGridSpanClass(card.size)} transition-all duration-300 hover:scale-[1.02]`}>
+              {renderCard(card)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
