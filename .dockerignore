@@ -1,0 +1,12 @@
+# Ignore the build context for unnecessary files
+.git
+.gitignore
+.gradle
+target/
+out/
+.idea
+*.iml
+*.log
+*.md
+node_modules/
+.env
