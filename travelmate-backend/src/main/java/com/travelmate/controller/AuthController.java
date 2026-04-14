@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 //import com.travelmate.security.CustomUserDetails; 
 import jakarta.servlet.http.Cookie;
@@ -33,9 +34,12 @@ import com.travelmate.exception.InvalidPasswordException;
 import com.travelmate.exception.ResourceNotFoundException;
 
 @RestController
-@CrossOrigin(origins = {"http://localhost:5173", "http://127.0.0.1:5173"})
+
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    @Value("${app.frontend.url}")
+    private String frontendUrl;
 
     private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
@@ -136,13 +140,13 @@ public ResponseEntity<User> getcurrentUser(@RequestHeader("Authorization") Strin
             response.addCookie(refreshTokenCookie);
             
            
-            String redirectUrl = "http://localhost:5173/oauth/callback?token=" + jwt;
+            String redirectUrl = frontendUrl + "/oauth/callback?token=" + jwt;
             logger.info("Redirecting to: {}", redirectUrl);
             response.sendRedirect(redirectUrl);
             
         } catch (Exception e) {
             logger.error("OAuth2 callback failed: {}", e.getMessage(), e);
-            response.sendRedirect("http://localhost:5173/login?error=oauth_failed");
+            response.sendRedirect(frontendUrl + "/login?error=oauth_failed");
         }
     }
 

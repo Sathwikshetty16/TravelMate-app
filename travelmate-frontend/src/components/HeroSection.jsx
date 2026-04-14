@@ -58,7 +58,7 @@ export default function HeroSection() {
     setShowLoginPrompt(false)
 
     try {
-      const response = await fetch(`http://localhost:8080/api/users/check-username?username=${usernameToCheck}`)
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/check-username?username=${usernameToCheck}`)
       const data = await response.json()
       if (!data) {
         setUsernameStatus("available")
@@ -168,7 +168,7 @@ export default function HeroSection() {
   }
 
   const handleGoogleSignup = () => {
-    window.location.href = "http://localhost:8080/oauth2/authorization/google"
+    window.location.href = `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'}/oauth2/authorization/google`
   }
 
   const handleBackToUsername = () => {

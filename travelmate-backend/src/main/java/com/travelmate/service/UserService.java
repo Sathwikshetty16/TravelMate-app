@@ -11,6 +11,7 @@ import com.travelmate.repository.UserRepository;
 import com.travelmate.repository.JourneyRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.travelmate.repository.JourneyPhotoRepository;
@@ -32,6 +33,9 @@ import java.util.UUID;
 import java.util.List;
 @Service
 public class UserService {
+
+    @Value("${app.frontend.url}")
+    private String frontendUrl;
 
     @Autowired
 private EmailService emailService;
@@ -188,7 +192,7 @@ public String saveProfileImage(Long userId, MultipartFile file) throws IOExcepti
         myToken.setExpiryDate(LocalDateTime.now().plusHours(1));
         tokenRepository.save(myToken);
         
-        String resetLink = "http://localhost:5173/reset-password?token=" + token;
+        String resetLink = frontendUrl + "/reset-password?token=" + token;
     
         // Send the email
         emailService.sendPasswordResetEmail(user.getEmail(), resetLink);

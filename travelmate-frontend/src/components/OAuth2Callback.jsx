@@ -29,7 +29,7 @@ const OAuth2Callback = () => {
           localStorage.setItem('token', token);
           
           // Verify token by calling the backend
-          const response = await fetch('http://localhost:8080/api/auth/me', {
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/auth/me`, {
             method: 'GET',
             headers: {
               'Authorization': `Bearer ${token}`,

@@ -49,7 +49,7 @@ function Settings() {
       setError(null)
 
       // Use the current user's ID from the auth context
-      const response = await fetch(`http://localhost:8080/api/users/${user.id}/profile`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/profile`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -96,7 +96,7 @@ function Settings() {
         const fileFormData = new FormData()
         fileFormData.append('profileImage', profileImageFile)
         
-        const uploadResponse = await fetch(`http://localhost:8080/api/users/${user.id}/upload-profile-image`, {
+        const uploadResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/upload-profile-image`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -115,7 +115,7 @@ function Settings() {
       }
       
       // Update profile with the new image URL
-      const response = await fetch(`http://localhost:8080/api/users/${user.id}/editprofile`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/editprofile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -178,7 +178,7 @@ function Settings() {
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/users/${user.id}/change-password`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/change-password`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -213,7 +213,7 @@ function Settings() {
     setDeleteLoading(true)
 
     try {
-      const response = await fetch(`http://localhost:8080/api/users/${user.id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -357,7 +357,7 @@ function Settings() {
                  
                 displayUser.profileImageUrl ? (
                   <img
-                    src={`http://localhost:8080${displayUser.profileImageUrl}`}
+                    src={`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'}${displayUser.profileImageUrl}`}
                     alt={displayUser.username}
                     onError={handleImageError}
                     className="w-[100px] h-[100px] rounded-full border-4 border-white object-cover"
