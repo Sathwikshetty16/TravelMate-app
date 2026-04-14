@@ -20,7 +20,7 @@ export default function Home() {
     if (token) {
       localStorage.setItem('token', token);
 
-      fetch('http://localhost:8080/api/auth/me/oauth', {
+      fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/auth/me/oauth`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

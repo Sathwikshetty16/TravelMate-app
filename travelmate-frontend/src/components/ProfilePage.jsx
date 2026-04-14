@@ -148,7 +148,7 @@ export default function ProfilePage() {
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/users/${user.id}/profile`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/profile`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -182,7 +182,7 @@ export default function ProfilePage() {
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/journeys/user/${user.id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/journeys/user/${user.id}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -340,7 +340,7 @@ export default function ProfilePage() {
         setLoading(true)
         setError(null)
         try {
-          const profileResponse = await fetch(`http://localhost:8080/api/users/${user.id}/profile`, { /* ...headers... */ });
+          const profileResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/profile`, { /* ...headers... */ });
           const profileData = await profileResponse.json();
           setUserData(profileData);
 
@@ -374,7 +374,7 @@ export default function ProfilePage() {
   const saveLayout = useMemo(() => throttle(async (newLayouts) => {
     if (!token) return;
     try {
-      await fetch(`http://localhost:8080/api/users/${user.id}/profile/layouts`, {
+      await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/profile/layouts`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

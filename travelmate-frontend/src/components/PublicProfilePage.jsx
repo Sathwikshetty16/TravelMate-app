@@ -101,7 +101,7 @@ export default function PublicProfilePage() {
 
   const fetchUserProfile = useCallback(async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/users/profile/${username}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/profile/${username}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -127,7 +127,7 @@ export default function PublicProfilePage() {
 
   const fetchUserJourneys = useCallback(async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/journeys/user/by-username/${username}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/journeys/user/by-username/${username}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",

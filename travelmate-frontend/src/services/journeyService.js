@@ -1,6 +1,6 @@
 
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
 class JourneyService {
     constructor() {
@@ -21,7 +21,7 @@ class JourneyService {
             
             console.log('User ID:', userId);
             
-            const url = `http://localhost:8080/api/journeys/${journeyId}/photos/${photoId}?userId=${userId}`;
+            const url = `${API_BASE_URL}/journeys/${journeyId}/photos/${photoId}?userId=${userId}`;
             console.log('Delete request URL:', url);
             
             const response = await authenticatedFetch(url, {
@@ -51,7 +51,7 @@ class JourneyService {
     
     async reactToJourney(journeyId, increment, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys/${journeyId}/react?increment=${increment}`, {
+            const response = await authFetch(`${API_BASE_URL}/journeys/${journeyId}/react?increment=${increment}`, {
                 method: 'PUT'
             });
             if (!response.ok) {
@@ -66,7 +66,7 @@ class JourneyService {
     
     async deleteJourney(journeyId, userId, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys/${journeyId}?userId=${userId}`, {
+            const response = await authFetch(`${API_BASE_URL}/journeys/${journeyId}?userId=${userId}`, {
                 method: 'DELETE'
             });
             if (!response.ok) {
@@ -88,7 +88,7 @@ class JourneyService {
     
     async getJourneyById(journeyId, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys/${journeyId}`);
+            const response = await authFetch(`${API_BASE_URL}/journeys/${journeyId}`);
             if (!response.ok) {
                 throw new Error(`Failed to fetch journey: ${response.status} ${response.statusText}`);
             }
@@ -132,7 +132,7 @@ class JourneyService {
         }
 
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys`, {
+            const response = await authFetch(`${API_BASE_URL}/journeys`, {
                 method: 'POST',
                 body: formData,
             });
@@ -160,7 +160,7 @@ class JourneyService {
 
     async getAllJourneys(page = 0, size = 10, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys?page=${page}&size=${size}`);
+            const response = await authFetch(`${API_BASE_URL}/journeys?page=${page}&size=${size}`);
             if (!response.ok) {
                 throw new Error(`Failed to fetch journeys: ${response.status}`);
             }
@@ -173,7 +173,7 @@ class JourneyService {
 
     async getUserJourneys(userId, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys/user/${userId}`);
+            const response = await authFetch(`${API_BASE_URL}/journeys/user/${userId}`);
             if (!response.ok) {
                 throw new Error(`Failed to fetch user journeys: ${response.status}`);
             }
@@ -186,7 +186,7 @@ class JourneyService {
 
     async searchJourneysByLocation(location, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys/search/location?location=${encodeURIComponent(location)}`);
+            const response = await authFetch(`${API_BASE_URL}/journeys/search/location?location=${encodeURIComponent(location)}`);
             if (!response.ok) {
                 throw new Error(`Failed to search journeys by location: ${response.status}`);
             }
@@ -199,7 +199,7 @@ class JourneyService {
 
     async searchJourneysByTag(tag, authFetch) {
         try {
-            const response = await authFetch(`http://localhost:8080/api/journeys/search/tag?tag=${encodeURIComponent(tag)}`);
+            const response = await authFetch(`${API_BASE_URL}/journeys/search/tag?tag=${encodeURIComponent(tag)}`);
             if (!response.ok) {
                 throw new Error(`Failed to search journeys by tag: ${response.status}`);
             }
@@ -221,7 +221,7 @@ class JourneyService {
                 });
             }
 
-            const response = await authenticatedFetch(`http://localhost:8080/api/journeys/${journeyId}/photos`, {
+            const response = await authenticatedFetch(`${API_BASE_URL}/journeys/${journeyId}/photos`, {
                 method: 'POST',
                 body: formData,
             });
@@ -242,7 +242,7 @@ class JourneyService {
     async testConnection(authenticatedFetch) {
         try {
             console.log('Testing connection to backend...');
-            const response = await authenticatedFetch('http://localhost:8080/api/journeys/test');
+            const response = await authenticatedFetch(`${API_BASE_URL}/journeys/test`);
             if (response.ok) {
                 const data = await response.text();
                 console.log('Backend connection successful:', data);

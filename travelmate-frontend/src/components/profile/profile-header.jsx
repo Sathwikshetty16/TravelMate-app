@@ -36,7 +36,7 @@ export default function ProfileHeader() {
         throw new Error("Missing authentication data")
       }
 
-      const response = await fetch(`http://localhost:8080/api/users/${user.id}/profile`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/${user.id}/profile`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -146,7 +146,7 @@ export default function ProfileHeader() {
               <AvatarImage 
                 src={
                   userData.profileImageUrl
-                    ? `http://localhost:8080${userData.profileImageUrl}`
+                    ? `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'}${userData.profileImageUrl}`
                     : "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face"
                 } 
                 alt={userData.username || "Profile"}

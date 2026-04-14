@@ -42,7 +42,7 @@ export default function PublicProfileHeader({ userData: propUserData }) { // Acc
         throw new Error("Username is required")
       }
 
-      const response = await fetch(`http://localhost:8080/api/users/profile/${username}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/users/profile/${username}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -147,7 +147,7 @@ export default function PublicProfileHeader({ userData: propUserData }) { // Acc
               <AvatarImage 
                 src={
                   userData.profileImageUrl
-                    ? `http://localhost:8080${userData.profileImageUrl}`
+                    ? `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'}${userData.profileImageUrl}`
                     : "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face"
                 } 
                 alt={userData.username || "Profile"}

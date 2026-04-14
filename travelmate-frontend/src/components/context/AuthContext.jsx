@@ -13,8 +13,8 @@ export const useAuth = () => {
   return context;
 };
 
-const API_BASE_URL = 'http://localhost:8080/api/auth';
-const BACKEND_BASE_URL = 'http://localhost:8080';
+const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'}/auth`;
+const BACKEND_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
 
 const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -75,7 +75,7 @@ const AuthProvider = ({ children }) => {
       setToken(oauthToken);
 
       // Fetch user data using the OAuth2 token
-      const response = await fetch('http://localhost:8080/api/auth/me', {
+      const response = await fetch(`${API_BASE_URL}/me`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${oauthToken}`,
